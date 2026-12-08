@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parish Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --g9:#10302a; --g8:#18453a; --g7:#22604f; --g1:#e6efe9;
+    --ink:#18211d; --muted:#65726a; --line:#e2e7e2; --bg:#f5f6f2; --surface:#fff;
+    --gold:#d4a84b; --danger:#a8261f;
+    --holiday:#8a5d0f; --holiday-bg:#fbf0d9;
+    --church:#6b3fa0;  --church-bg:#efe8f7;
+    --custom:#16707c;  --custom-bg:#dff0f2;
+    --serif:"Newsreader", Georgia, "Times New Roman", serif;
+    --sans:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body { overflow:hidden; font:400 15px/1.5 var(--sans); color:var(--ink); background:var(--bg); }
+  button, input, select { font-family:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+  /* ---------- Slider ---------- */
+  .slider { display:flex; width:200vw; height:100vh; height:100dvh; transition:transform .7s cubic-bezier(.65,0,.35,1); }
+  .slider.go-home { transform:translateX(-100vw); }
+  .screen { width:100vw; height:100vh; height:100dvh; flex-shrink:0; }
+
+  /* ---------- Login ---------- */
+  .login { display:grid; grid-template-columns:minmax(320px,5fr) 6fr; background:#fff; }
+  .login-brand { background:var(--g9); color:#fff; padding:48px; display:flex; flex-direction:column; justify-content:space-between; }
+  .crest { width:48px; height:48px; border-radius:50%; background:var(--gold); color:var(--g9); display:grid; place-items:center; }
+  .crest svg { width:24px; height:24px; stroke-width:2.2; }
+  .login-brand h1 { font:600 44px/1.1 var(--serif); letter-spacing:-.01em; margin:0 0 16px; max-width:12ch; }
+  .login-brand p { margin:0; color:rgba(255,255,255,.72); max-width:34ch; }
+  .login-brand small { color:rgba(255,255,255,.5); }
+  .login-form-side { display:grid; place-items:center; padding:32px; background:var(--bg); }
+  .login-card { width:100%; max-width:380px; }
+  .login-card h2 { font:600 28px/1.2 var(--serif); margin:0 0 4px; }
+  .login-card .lead { margin:0 0 24px; color:var(--muted); }
+  .field { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; font-size:14px; font-weight:500; }
+  .field input, .field select, .form input, .form select { padding:10px 12px; border:1px solid #cdd5ce; border-radius:8px; font-size:15px; background:#fff; color:var(--ink); }
+  .field input:focus, .form input:focus, .form select:focus, .search input:focus { border-color:var(--g7); box-shadow:0 0 0 3px rgba(34,96,79,.16); outline:none; }
+  #err { min-height:20px; margin:0 0 12px; color:var(--danger); font-size:14px; }
+  .login-card .btn { width:100%; justify-content:center; padding:12px; }
+  .demo { margin-top:24px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:13px; color:var(--muted); }
+  .demo b { color:var(--ink); font-weight:600; }
+  @media (max-width:860px) { .login { grid-template-columns:1fr; } .login-brand { display:none; } }
+
+  /* ---------- Home layout ---------- */
+  .home { display:flex; background:var(--bg); position:relative; }
+  .sidebar { width:252px; flex-shrink:0; background:var(--g9); color:#fff; padding:20px 14px; display:flex; flex-direction:column; transition:transform .3s; z-index:20; }
+  .brand { display:flex; align-items:center; gap:12px; padding:4px 8px 20px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,.12); }
+  .brand .crest { width:36px; height:36px; }
+  .brand .crest svg { width:18px; height:18px; }
+  .brand b { display:block; font:600 18px/1.2 var(--serif); }
+  .brand span { font-size:12.5px; color:rgba(255,255,255,.6); }
+  .nav a { display:flex; align-items:center; gap:12px; color:rgba(255,255,255,.78); text-decoration:none; padding:10px 12px; border-radius:8px; margin-bottom:2px; font-weight:500; border-left:3px solid transparent; }
+  .nav a:hover { background:rgba(255,255,255,.07); color:#fff; }
+  .nav a.active { background:rgba(255,255,255,.12); color:#fff; border-left-color:var(--gold); }
+  .side-foot { margin-top:auto; border-top:1px solid rgba(255,255,255,.12); padding-top:14px; }
+  .usercard { display:flex; align-items:center; gap:12px; padding:4px 8px 12px; }
+  .av { width:34px; height:34px; border-radius:50%; background:var(--g1); color:var(--g8); display:inline-grid; place-items:center; font-size:13px; font-weight:600; flex-shrink:0; }
+  .usercard .av { background:var(--gold); color:var(--g9); }
+  .usercard b { display:block; font-size:14px; line-height:1.3; }
+  .usercard span { font-size:12.5px; color:rgba(255,255,255,.6); text-transform:capitalize; }
+  .logout { display:flex; align-items:center; gap:12px; width:100%; background:none; border:0; color:rgba(255,255,255,.78); padding:10px 12px; border-radius:8px; font:500 15px var(--sans); }
+  .logout:hover { background:rgba(255,255,255,.07); color:#fff; }
+  .content { flex:1; overflow:auto; min-width:0; padding:32px 40px 48px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  .menu-btn { display:none; position:fixed; top:12px; left:12px; z-index:30; background:var(--g9); color:#fff; border:0; border-radius:8px; width:40px; height:40px; place-items:center; }
+  @media (max-width:800px) {
+    .menu-btn { display:grid; }
+    .sidebar { position:absolute; inset:0 auto 0 0; transform:translateX(-100%); box-shadow:0 0 40px rgba(0,0,0,.3); }
+    .sidebar.open { transform:none; }
+    .content { padding:68px 16px 32px; }
+  }
+
+  /* ---------- Page header ---------- */
+  .ph { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:24px; flex-wrap:wrap; }
+  .ph h1 { font:600 32px/1.15 var(--serif); letter-spacing:-.01em; margin:0; }
+  .ph p { margin:4px 0 0; color:var(--muted); }
+
+  /* ---------- Buttons ---------- */
+  .btn { display:inline-flex; align-items:center; gap:8px; font:600 14px var(--sans); padding:10px 16px; border-radius:8px; border:1px solid transparent; transition:background .15s, border-color .15s; }
+  .btn svg.i { width:18px; height:18px; }
+  .btn-primary { background:var(--g8); color:#fff; } .btn-primary:hover { background:var(--g9); }
+  .btn-ghost { background:#fff; border-color:#cdd5ce; color:var(--ink); } .btn-ghost:hover { border-color:var(--g7); }
+  .link { background:none; border:0; padding:4px 8px; font:600 13px var(--sans); color:var(--g7); border-radius:6px; }
+  .link:hover { background:var(--g1); }
+  .link.danger { color:var(--danger); } .link.danger:hover { background:#fbeceb; }
+
+  /* ---------- Dashboard ---------- */
+  .hero { background:var(--g9); color:#fff; border-radius:16px; padding:28px 32px; display:grid; grid-template-columns:1fr 1.15fr; gap:32px; margin-bottom:16px; }
+  .hero .lbl { color:rgba(255,255,255,.7); font-size:14px; }
+  .hero .fig { font:600 52px/1.1 var(--serif); letter-spacing:-.02em; margin:8px 0 16px; }
+  .hero .fig small { font-size:20px; font-weight:500; color:rgba(255,255,255,.65); margin-right:6px; letter-spacing:0; }
+  .split { display:flex; gap:24px; flex-wrap:wrap; font-size:14px; color:rgba(255,255,255,.85); }
+  .split i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:8px; }
+  .chart { display:flex; align-items:flex-end; gap:12px; height:150px; padding-top:8px; }
+  .chart .col { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; justify-content:flex-end; }
+  .chart .stack { width:100%; max-width:44px; flex:1; display:flex; flex-direction:column; justify-content:flex-end; }
+  .chart .stack div { width:100%; }
+  .chart .o { background:var(--gold); border-radius:4px 4px 0 0; }
+  .chart .t { background:#5fa088; }
+  .chart .m { font-size:12.5px; color:rgba(255,255,255,.6); }
+  .chart .col.now .m { color:#fff; font-weight:600; }
+  @media (max-width:860px) { .hero { grid-template-columns:1fr; padding:22px; } .hero .fig { font-size:40px; } }
+
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+  .tile { display:flex; align-items:center; gap:16px; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 20px; color:inherit; width:100%; font:inherit; }
+  button.tile:hover { border-color:var(--g7); background:#fbfcfa; }
+  .tile .ico { width:44px; height:44px; border-radius:10px; background:var(--g1); color:var(--g7); display:grid; place-items:center; flex-shrink:0; }
+  .tile .tx { flex:1; min-width:0; }
+  .tile .k { color:var(--muted); font-size:14px; }
+  .tile .v { font:600 30px/1.2 var(--serif); }
+  .tile .s { color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .go { color:#9aa59d; }
+
+  /* ---------- Panels, toolbar, tables ---------- */
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  .panel h3 { margin:0 0 8px; font:600 18px var(--serif); }
+  .toolbar { display:flex; gap:12px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+  .search { position:relative; flex:1; min-width:200px; max-width:380px; }
+  .search svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); width:18px; height:18px; }
+  .search input { width:100%; padding:10px 12px 10px 38px; border:1px solid #cdd5ce; border-radius:8px; font-size:15px; background:#fff; }
+  .table-wrap { background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { font-weight:600; font-size:12.5px; color:var(--muted); text-align:left; padding:12px 14px; background:#f8faf7; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:12px 14px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tbody tr:last-child td { border-bottom:0; }
+  tbody tr:hover td { background:#fafcf9; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .name { display:flex; align-items:center; gap:10px; font-weight:500; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12.5px; font-weight:600; }
+  .p-yes, .p-tithe { background:var(--g1); color:var(--g7); }
+  .p-no { background:#eceeea; color:var(--muted); }
+  .p-offering, .p-holiday { background:var(--holiday-bg); color:var(--holiday); }
+  .p-donation, .p-custom { background:var(--custom-bg); color:var(--custom); }
+  .p-church { background:var(--church-bg); color:var(--church); }
+  .empty { padding:40px 16px; text-align:center; color:var(--muted); white-space:normal; }
+  .empty b { display:block; color:var(--ink); margin-bottom:4px; }
+
+  .summary { display:grid; grid-template-columns:repeat(4,1fr); background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:24px; }
+  .summary div { padding:16px 20px; border-right:1px solid var(--line); }
+  .summary div:last-child { border-right:0; background:#f8faf7; border-radius:0 12px 12px 0; }
+  .summary .k { color:var(--muted); font-size:13.5px; }
+  .summary .v { font:600 22px var(--serif); font-variant-numeric:tabular-nums; }
+  @media (max-width:760px) { .summary { grid-template-columns:1fr 1fr; } .summary div:nth-child(2) { border-right:0; } .summary div { border-bottom:1px solid var(--line); } .summary div:last-child { border-radius:0 0 12px 0; } }
+
+  /* ---------- Modal & forms ---------- */
+  #overlay { display:none; position:fixed; inset:0; background:rgba(16,48,42,.5); z-index:50; align-items:center; justify-content:center; padding:16px; }
+  #overlay.show { display:flex; animation:fade .15s ease-out; }
+  @keyframes fade { from { opacity:0; } }
+  .modal { background:#fff; border-radius:16px; padding:24px; width:100%; max-width:560px; max-height:90vh; overflow:auto; box-shadow:0 24px 60px rgba(16,48,42,.3); }
+  .modal h3 { margin:0 0 16px; font:600 22px var(--serif); display:flex; justify-content:space-between; align-items:center; }
+  .modal .x { background:none; border:0; color:var(--muted); width:32px; height:32px; border-radius:8px; font-size:22px; line-height:1; }
+  .modal .x:hover { background:var(--bg); }
+  .form { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .form label { display:flex; flex-direction:column; gap:6px; font-size:13.5px; font-weight:500; }
+  .form .full { grid-column:1/-1; }
+  .form input:disabled { background:var(--bg); color:var(--muted); }
+  .actions { grid-column:1/-1; display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+  @media (max-width:520px) { .form { grid-template-columns:1fr; } }
+  .li { padding:12px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .li:last-child { border-bottom:0; }
+  .li .sub { color:var(--muted); font-size:13.5px; }
+  .li.col { display:block; }
+  .bar { background:#e6ebe6; border-radius:999px; height:8px; overflow:hidden; margin:8px 0 4px; }
+  .bar div { background:var(--g7); height:100%; border-radius:999px; }
+
+  /* ---------- Calendar ---------- */
+  .cal-bar { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .cal-title { font:600 22px var(--serif); min-width:170px; text-align:center; }
+  .iconbtn { width:38px; height:38px; display:grid; place-items:center; background:#fff; border:1px solid #cdd5ce; border-radius:8px; color:var(--ink); }
+  .iconbtn:hover { border-color:var(--g7); }
+  .legend { display:flex; gap:16px; margin-left:auto; font-size:13.5px; color:var(--muted); flex-wrap:wrap; }
+  .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
+  .legend .l-holiday::before { background:var(--holiday); } .legend .l-church::before { background:var(--church); } .legend .l-custom::before { background:var(--custom); }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-bottom:16px; }
+  .cal .dow { background:#f8faf7; text-align:center; font-size:12.5px; font-weight:600; color:var(--muted); padding:10px 0; }
+  .cal .day { background:#fff; min-height:100px; padding:8px; min-width:0; }
+  .cal .day.out { background:#fafbf9; }
+  .cal .n { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; font-weight:600; font-size:13px; margin-bottom:4px; }
+  .cal .sun .n { color:var(--church); }
+  .cal .today .n { background:var(--g8); color:#fff; }
+  .chip { display:block; padding:2px 6px; border-radius:4px; font-size:11.5px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-left:3px solid; }
+  .chip.holiday { background:var(--holiday-bg); color:var(--holiday); border-color:var(--holiday); }
+  .chip.church { background:var(--church-bg); color:var(--church); border-color:var(--church); }
+  .chip.custom { background:var(--custom-bg); color:var(--custom); border-color:var(--custom); }
+  .more { font-size:11.5px; color:var(--muted); margin-top:3px; }
+  @media (max-width:700px) {
+    .cal .day { min-height:56px; padding:4px; text-align:center; }
+    .chip { display:inline-block; width:7px; height:7px; padding:0; border-radius:50%; font-size:0; margin:2px 1px 0; border:0; }
+    .chip.holiday { background:var(--holiday); } .chip.church { background:var(--church); } .chip.custom { background:var(--custom); }
+    .more { display:none; } .legend { margin-left:0; }
+  }
+
+  /* ---------- Toast ---------- */
+  #toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); background:var(--g9); color:#fff; padding:10px 18px; border-radius:8px; font-size:14px; font-weight:500; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:60; }
+  #toast.show { opacity:1; transform:translate(-50%,0); }
+
+  @media (prefers-reduced-motion:reduce) { * { transition-duration:.01ms !important; animation-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+
+<button class="menu-btn" id="menuBtn" aria-label="Open menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+
+<div class="slider" id="slider">
+
+  <!-- ===== Screen 1: Login ===== -->
+  <div class="screen login">
+    <div class="login-brand">
+      <div class="crest"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M6 9h12"/></svg></div>
+      <div>
+        <h1>Parish Portal</h1>
+        <p>Members, finance and the parish calendar in one place.</p>
+      </div>
+      <small>For authorised parish staff only</small>
+    </div>
+    <div class="login-form-side">
+      <form class="login-card" id="loginForm" autocomplete="off">
+        <h2>Sign in</h2>
+        <p class="lead">Use the email and password from your parish administrator.</p>
+        <label class="field">Email<input id="email" type="email" autocomplete="username"></label>
+        <label class="field">Password<input id="pass" type="password" autocomplete="current-password"></label>
+        <p id="err" role="alert"></p>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <div class="demo"><b>Need an account?</b><br>Ask the parish administrator to create one for you.</div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== Screen 2: Home ===== -->
+  <div class="screen home">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="crest"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M6 9h12"/></svg></div>
+        <div><b>Parish Portal</b><span id="orgName"></span></div>
+      </div>
+      <nav class="nav" id="menu"></nav>
+      <div class="side-foot">
+        <div class="usercard"><span class="av" id="avatar"></span><div><b id="userName"></b><span id="userRole"></span></div></div>
+        <button class="logout" id="logout"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+      </div>
+    </aside>
+    <main class="content" id="page"></main>
+  </div>
+
+</div>
+
+<div id="overlay"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* =====================================================
+   SUPABASE SETTINGS: paste your own values (Project Settings > API).
+   Use the anon / public (or "publishable") key ONLY.
+   Never put the service_role / secret key in this file.
+   ===================================================== */
+const SUPABASE_URL = "https://fklsztfctzyniveoomoe.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_97UZCV9q2OLADDyYZeOLgg_uN8SiImX";
+const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.startsWith("PASTE");
+const sb = configured ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+// Which pages each role can open and edit (the database enforces this too, with RLS)
+const roles = {
+  admin:     { pages:["Dashboard","Records","Calendar","Finance","Settings"], edit:["Records","Calendar","Finance"] },
+  secretary: { pages:["Dashboard","Records","Calendar","Settings"],           edit:["Records","Calendar"] },
+  treasurer: { pages:["Dashboard","Calendar","Finance","Settings"],           edit:["Finance"] },
+};
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const iso = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const fmtDate = s => s ? new Date(s+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "";
+const ugx = n => "UGX " + Number(n||0).toLocaleString("en-UG");
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const initials = n => n.split(" ").filter(Boolean).map(w => w[0]).slice(0,2).join("").toUpperCase();
+
+const P = {
+  Dashboard:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  Records:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  Calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  Finance:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  Settings:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  Project:'<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>',
+  Chevron:'<path d="M9 6l6 6-6 6"/>',
+  Search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  Plus:'<path d="M12 5v14M5 12h14"/>',
+  Left:'<path d="M15 6l-6 6 6 6"/>',
+  Right:'<path d="M9 6l6 6-6 6"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+let me = null;
+let current = "Dashboard";
+const can = page => me && roles[me.role].edit.includes(page);
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2400);
+}
+const header = (title, sub, actions) =>
+  `<header class="ph"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div><div>${actions || ""}</div></header>`;
+
+/* ---------- Data (loaded from Supabase after login) ---------- */
+const emptyDb = () => ({ members:[], finance:[], projects:[], customEvents:[], hidden:[], memberCount:0 });
+let db = emptyDb();
+
+const mapMember = r => ({ id:r.id, fullName:r.full_name, gender:r.gender, dob:r.dob, marital:r.marital, phone:r.phone, village:r.village, parish:r.parish, subcounty:r.subcounty, baptised:r.baptised, baptismYear:r.baptism_year, by:r.entered_by });
+const mapFin    = r => ({ id:r.id, date:r.entry_date, type:r.type, amount:Number(r.amount), note:r.note, by:r.entered_by });
+const mapProj   = r => ({ id:r.id, name:r.name, note:r.note, progress:r.progress });
+const mapEv     = r => ({ id:r.id, date:r.event_date, title:r.title, type:r.type });
+const pageOk = p => me && roles[me.role].pages.includes(p);
+
+async function loadMembers() {
+  if (pageOk("Records")) {
+    const { data, error } = await sb.from("members").select("*").order("full_name");
+    if (error) throw error;
+    db.members = data.map(mapMember); db.memberCount = db.members.length;
+  } else {
+    db.members = [];
+    const { data, error } = await sb.rpc("member_count");
+    if (error) throw error;
+    db.memberCount = data || 0;
+  }
+}
+async function loadFinance() {
+  if (!pageOk("Finance")) { db.finance = []; return; }
+  const { data, error } = await sb.from("finance_entries").select("*").order("entry_date", { ascending:false });
+  if (error) throw error;
+  db.finance = data.map(mapFin);
+}
+async function loadProjects() {
+  const { data, error } = await sb.from("projects").select("*").order("created_at");
+  if (error) throw error;
+  db.projects = data.map(mapProj);
+}
+async function loadEvents() {
+  const [e, h] = await Promise.all([ sb.from("events").select("*"), sb.from("hidden_events").select("key") ]);
+  if (e.error) throw e.error;
+  if (h.error) throw h.error;
+  db.customEvents = e.data.map(mapEv);
+  db.hidden = h.data.map(x => x.key);
+}
+const loadAll = () => Promise.all([loadMembers(), loadFinance(), loadProjects(), loadEvents()]);
+function fail(err) {
+  console.error(err);
+  toast("Could not complete that. " + (err && err.message ? err.message : "Check your connection and try again."));
+}
+
+/* ---------- Calendar events ---------- */
+function easter(y) {
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),
+        g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,
+        l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+        mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  return new Date(y, mo-1, da);
+}
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+
+function builtIn(y) {
+  const list = [];
+  const add = (date, title, type) => list.push({ date, title, type, key: date+"|"+title });
+  const f = (mm, dd, title, type) => add(y+"-"+pad(mm)+"-"+pad(dd), title, type);
+  f(1,1,"New Year's Day","holiday");
+  f(1,26,"NRM Liberation Day","holiday");
+  f(2,16,"Archbishop Janani Luwum Day","holiday");
+  f(3,8,"International Women's Day","holiday");
+  f(5,1,"Labour Day","holiday");
+  f(6,9,"National Heroes' Day","holiday");
+  f(10,9,"Independence Day","holiday");
+  f(12,26,"Boxing Day","holiday");
+  f(1,1,"Mary, Mother of God","church");
+  f(1,6,"Epiphany","church");
+  f(3,19,"St. Joseph","church");
+  f(6,3,"Uganda Martyrs' Day","church");
+  f(8,15,"Assumption of Mary","church");
+  f(11,1,"All Saints' Day","church");
+  f(11,2,"All Souls' Day","church");
+  f(12,8,"Immaculate Conception","church");
+  f(12,25,"Christmas Day","church");
+  const e = easter(y);
+  add(iso(addDays(e,-46)),"Ash Wednesday","church");
+  add(iso(addDays(e,-7)),"Palm Sunday","church");
+  add(iso(addDays(e,-2)),"Good Friday","holiday");
+  add(iso(e),"Easter Sunday","church");
+  add(iso(addDays(e,1)),"Easter Monday","holiday");
+  add(iso(addDays(e,39)),"Ascension of the Lord","church");
+  add(iso(addDays(e,49)),"Pentecost","church");
+  return list;
+}
+function eventsFor(y) {
+  const b = builtIn(y).filter(e => !db.hidden.includes(e.key));
+  const c = db.customEvents.filter(e => e.date.startsWith(y+"-")).map(e => ({ ...e, key:e.id }));
+  return b.concat(c).sort((a,b2) => a.date.localeCompare(b2.date));
+}
+function upcomingEvents(days) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const end = addDays(today, days);
+  const all = eventsFor(today.getFullYear()).concat(eventsFor(today.getFullYear()+1));
+  return all.filter(e => { const d = new Date(e.date+"T00:00:00"); return d >= today && d <= end; })
+            .sort((a,b) => a.date.localeCompare(b.date));
+}
+const typeLabel = t => t==="holiday" ? "Public holiday" : t==="church" ? "Church day" : "Parish event";
+const typeClass = t => t==="holiday" ? "holiday" : t==="church" ? "church" : "custom";
+
+/* ---------- Modal ---------- */
+function openModal(title, html) {
+  $("modal").innerHTML = `<h3>${esc(title)}<button class="x" onclick="closeModal()" aria-label="Close">&times;</button></h3>${html}`;
+  $("overlay").classList.add("show");
+}
+function closeModal() { $("overlay").classList.remove("show"); }
+$("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+/* ---------- Login / logout / navigation ---------- */
+// Returns an error message, or null when the user is in.
+async function enterApp(user, instant) {
+  const { data: prof, error } = await sb.from("profiles").select("full_name, role").eq("id", user.id).maybeSingle();
+  if (error || !prof || !roles[prof.role]) {
+    await sb.auth.signOut();
+    return "This account has no role yet. Ask the parish administrator to set it up.";
+  }
+  me = { name: prof.full_name, role: prof.role, email: user.email };
+  try { await loadAll(); }
+  catch (e) { console.error(e); await sb.auth.signOut(); me = null; return "Could not load parish data. Check your connection and try again."; }
+
+  $("orgName").textContent = "Parish records";
+  $("avatar").textContent = initials(me.name);
+  $("userName").textContent = me.name;
+  $("userRole").textContent = me.role;
+  $("menu").innerHTML = roles[me.role].pages.map(p => `<a href="#" data-page="${p}">${ic(p)}${p}</a>`).join("");
+  go("Dashboard");
+  const s = $("slider");
+  if (instant) { s.style.transition = "none"; s.classList.add("go-home"); void s.offsetWidth; s.style.transition = ""; }
+  else s.classList.add("go-home");
+  return null;
+}
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!sb) { $("err").textContent = "Supabase is not set up yet. Add your project URL and anon key at the top of the script."; return; }
+  const btn = e.target.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Signing in...";
+  const { data, error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
+  const msg = error ? "Email or password is incorrect. Check them and try again." : await enterApp(data.user, false);
+  $("err").textContent = msg || "";
+  btn.disabled = false; btn.textContent = "Sign in";
+});
+async function logout() {
+  closeModal();
+  $("slider").classList.remove("go-home");
+  $("pass").value = "";
+  me = null; db = emptyDb();
+  if (sb) await sb.auth.signOut();
+}
+$("logout").addEventListener("click", logout);
+$("menu").addEventListener("click", e => {
+  const a = e.target.closest("a"); if (!a) return;
+  e.preventDefault(); go(a.dataset.page);
+});
+$("menuBtn").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+
+function go(name) {
+  if (!me || !roles[me.role].pages.includes(name)) return;
+  current = name;
+  closeModal();
+  $("sidebar").classList.remove("open");
+  document.querySelectorAll("#menu a").forEach(a => a.classList.toggle("active", a.dataset.page === name));
+  const r = { Dashboard:renderDashboard, Records:renderRecords, Calendar:renderCalendar, Finance:renderFinance, Settings:renderSettings }[name];
+  r();
+  $("page").scrollTop = 0;
+}
+const wrap = html => `<div class="wrap">${html}</div>`;
+
+/* =====================================================
+   DASHBOARD
+   ===================================================== */
+function sumMonth(key) {
+  let tithe = 0, offering = 0, donation = 0;
+  db.finance.filter(f => f.date.startsWith(key)).forEach(f => {
+    if (f.type === "Tithe") tithe += +f.amount;
+    else if (f.type === "Offering") offering += +f.amount;
+    else donation += +f.amount;
+  });
+  return { tithe, offering, donation };
+}
+const monthKey = d => d.getFullYear()+"-"+pad(d.getMonth()+1);
+const monthTotals = () => sumMonth(monthKey(new Date()));
+
+function lastMonths(n) {
+  const out = [], now = new Date();
+  for (let i = n-1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const s = sumMonth(monthKey(d));
+    out.push({ label: MONTHS[d.getMonth()].slice(0,3), t: s.tithe, o: s.offering, now: i === 0 });
+  }
+  return out;
+}
+
+function renderDashboard() {
+  const t = monthTotals();
+  const up = upcomingEvents(30);
+  const canFinance = roles[me.role].pages.includes("Finance");
+  const canRecords = roles[me.role].pages.includes("Records");
+  const months = lastMonths(6);
+  const max = Math.max(1, ...months.map(m => m.t + m.o));
+  const today = new Date().toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+
+  const hero = canFinance ? `
+    <section class="hero" aria-label="Monthly collections">
+      <div>
+        <div class="lbl">Monthly collections</div>
+        <div class="fig"><small>UGX</small>${Number(t.tithe + t.offering).toLocaleString("en-UG")}</div>
+        <div class="split">
+          <span><i style="background:#5fa088"></i>Tithe ${ugx(t.tithe)}</span>
+          <span><i style="background:var(--gold)"></i>Offering ${ugx(t.offering)}</span>
+        </div>
+      </div>
+      <div class="chart" aria-label="Tithe and offering for the last six months">
+        ${months.map(m => `
+          <div class="col ${m.now ? "now" : ""}" title="${m.label}: tithe ${ugx(m.t)}, offering ${ugx(m.o)}">
+            <div class="stack">
+              <div class="o" style="height:${(m.o/max)*100}%"></div>
+              <div class="t" style="height:${(m.t/max)*100}%"></div>
+            </div>
+            <span class="m">${m.label}</span>
+          </div>`).join("")}
+      </div>
+    </section>` : "";
+
+  const next = up[0] ? `${up[0].title}, ${fmtDate(up[0].date)}` : "Nothing in the next 30 days";
+
+  $("page").innerHTML = wrap(`
+    ${header("Dashboard", today)}
+    ${hero}
+    <div class="tiles">
+      <button class="tile" onclick="showUpcoming()">
+        <span class="ico">${ic("Calendar")}</span>
+        <span class="tx"><div class="k">Upcoming events</div><div class="v">${up.length}</div><div class="s">${esc(next)}</div></span>
+        <span class="go">${ic("Chevron")}</span>
+      </button>
+      ${canRecords ? `
+      <button class="tile" onclick="go('Records')">
+        <span class="ico">${ic("Records")}</span>
+        <span class="tx"><div class="k">Total members</div><div class="v">${db.memberCount}</div><div class="s">View and edit records</div></span>
+        <span class="go">${ic("Chevron")}</span>
+      </button>` : `
+      <div class="tile">
+        <span class="ico">${ic("Records")}</span>
+        <span class="tx"><div class="k">Total members</div><div class="v">${db.memberCount}</div><div class="s">Registered in the parish</div></span>
+      </div>`}
+      <button class="tile" onclick="showProjects()">
+        <span class="ico">${ic("Project")}</span>
+        <span class="tx"><div class="k">Ongoing projects</div><div class="v">${db.projects.length}</div><div class="s">${esc(db.projects[0] ? db.projects[0].name : "No projects yet")}</div></span>
+        <span class="go">${ic("Chevron")}</span>
+      </button>
+    </div>`);
+}
+function showUpcoming() {
+  const up = upcomingEvents(30);
+  const body = up.length
+    ? up.map(e => `<div class="li"><div><strong>${esc(e.title)}</strong><div class="sub">${fmtDate(e.date)}</div></div><span class="pill p-${typeClass(e.type)}">${typeLabel(e.type)}</span></div>`).join("")
+    : `<div class="empty"><b>No events in the next 30 days</b>Open the calendar to add one.</div>`;
+  openModal("Upcoming events", body + `<div class="actions" style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" onclick="go('Calendar')">Open calendar</button></div>`);
+}
+function showProjects() {
+  const admin = me.role === "admin";
+  const body = db.projects.map(p => `
+    <div class="li col">
+      <div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(p.name)}</strong>
+        ${admin ? `<span><button class="link" onclick="projectForm('${p.id}')">Edit</button><button class="link danger" onclick="delProject('${p.id}')">Delete</button></span>` : ""}</div>
+      <div class="sub">${esc(p.note)}</div>
+      <div class="bar"><div style="width:${+p.progress}%"></div></div>
+      <div class="sub">${+p.progress}% complete</div>
+    </div>`).join("");
+  openModal("Ongoing projects",
+    (body || `<div class="empty"><b>No projects yet</b>${admin ? "Select Add project to create one." : ""}</div>`) +
+    (admin ? `<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" onclick="projectForm()">${ic("Plus")}Add project</button></div>` : ""));
+}
+function projectForm(id) {
+  const p = db.projects.find(x => x.id === id) || { progress:0 };
+  openModal(id ? "Edit project" : "Add project", `
+    <form class="form" onsubmit="return saveProject(event,'${id||""}')">
+      <label class="full">Project name<input name="name" required value="${esc(p.name)}"></label>
+      <label class="full">Description<input name="note" value="${esc(p.note)}"></label>
+      <label class="full">Progress (%)<input type="number" name="progress" min="0" max="100" required value="${+p.progress}"></label>
+      <div class="actions"><button class="btn btn-ghost" type="button" onclick="showProjects()">Cancel</button><button class="btn btn-primary" type="submit">Save project</button></div>
+    </form>`);
+}
+async function saveProject(e, id) {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  const row = { name:f.name, note:f.note, progress:+f.progress };
+  const { error } = id ? await sb.from("projects").update(row).eq("id", id) : await sb.from("projects").insert(row);
+  if (error) { btn.disabled = false; return fail(error); }
+  await loadProjects(); showProjects(); if (current === "Dashboard") renderDashboard(); toast("Project saved");
+  return false;
+}
+async function delProject(id) {
+  if (!confirm("Delete this project? This cannot be undone.")) return;
+  const { error } = await sb.from("projects").delete().eq("id", id);
+  if (error) return fail(error);
+  await loadProjects(); showProjects(); if (current === "Dashboard") renderDashboard(); toast("Project deleted");
+}
+
+/* =====================================================
+   RECORDS (members)
+   ===================================================== */
+let search = "";
+function renderRecords() {
+  const edit = can("Records");
+  $("page").innerHTML = wrap(`
+    ${header("Records", db.members.length + " members registered", edit ? `<button class="btn btn-primary" onclick="memberForm()">${ic("Plus")}Add member</button>` : "")}
+    <div class="toolbar">
+      <div class="search">${ic("Search")}<input type="search" id="q" placeholder="Search by name, phone or village" value="${esc(search)}" aria-label="Search members"></div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Full name</th><th>Gender</th><th>Date of birth</th><th>Marital status</th><th>Phone</th><th>Village</th><th>Parish</th><th>Sub-county</th><th>Baptised</th><th>Baptism year</th><th>Entered by</th>${edit ? "<th></th>" : ""}</tr></thead>
+      <tbody id="recBody"></tbody>
+    </table></div>`);
+  $("q").addEventListener("input", e => { search = e.target.value; fillRecords(); });
+  fillRecords();
+}
+function fillRecords() {
+  const edit = can("Records");
+  const q = search.toLowerCase();
+  const rows = db.members.filter(m => !q || Object.values(m).join(" ").toLowerCase().includes(q));
+  $("recBody").innerHTML = rows.map(m => `<tr>
+      <td><div class="name"><span class="av">${esc(initials(m.fullName))}</span>${esc(m.fullName)}</div></td>
+      <td>${esc(m.gender)}</td><td>${fmtDate(m.dob)}</td><td>${esc(m.marital)}</td>
+      <td>${esc(m.phone)}</td><td>${esc(m.village)}</td><td>${esc(m.parish)}</td><td>${esc(m.subcounty)}</td>
+      <td><span class="pill ${m.baptised === "Yes" ? "p-yes" : "p-no"}">${esc(m.baptised)}</span></td>
+      <td>${esc(m.baptismYear)}</td><td>${esc(m.by)}</td>
+      ${edit ? `<td><button class="link" onclick="memberForm('${m.id}')">Edit</button><button class="link danger" onclick="delMember('${m.id}')">Delete</button></td>` : ""}
+    </tr>`).join("") ||
+    `<tr><td colspan="12"><div class="empty"><b>No members found</b>${q ? "Clear the search to see everyone." : (edit ? "Select Add member to create the first record." : "No records have been added yet.")}</div></td></tr>`;
+}
+function memberForm(id) {
+  const m = db.members.find(x => x.id === id) || { gender:"Female", marital:"Single", baptised:"Yes" };
+  const sel = (name, opts, val) => `<select name="${name}">${opts.map(o => `<option ${o===val?"selected":""}>${o}</option>`).join("")}</select>`;
+  openModal(id ? "Edit member" : "Add member", `
+    <form class="form" onsubmit="return saveMember(event,'${id||""}')">
+      <label class="full">Full name<input name="fullName" required value="${esc(m.fullName)}"></label>
+      <label>Gender${sel("gender",["Female","Male"],m.gender)}</label>
+      <label>Date of birth<input type="date" name="dob" value="${esc(m.dob)}"></label>
+      <label>Marital status${sel("marital",["Single","Married","Widowed","Divorced","Separated"],m.marital)}</label>
+      <label>Phone number<input name="phone" inputmode="tel" value="${esc(m.phone)}"></label>
+      <label>Village<input name="village" value="${esc(m.village)}"></label>
+      <label>Parish<input name="parish" value="${esc(m.parish)}"></label>
+      <label>Sub-county<input name="subcounty" value="${esc(m.subcounty)}"></label>
+      <label>Baptised${sel("baptised",["Yes","No"],m.baptised)}</label>
+      <label>Baptism year<input name="baptismYear" inputmode="numeric" maxlength="4" value="${esc(m.baptismYear)}"></label>
+      <label class="full">Entered by<input value="${esc(me.name)}" disabled></label>
+      <div class="actions"><button class="btn btn-ghost" type="button" onclick="closeModal()">Cancel</button><button class="btn btn-primary" type="submit">Save member</button></div>
+    </form>`);
+}
+async function saveMember(e, id) {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  const row = { full_name:f.fullName, gender:f.gender, dob:f.dob || null, marital:f.marital, phone:f.phone, village:f.village, parish:f.parish, subcounty:f.subcounty, baptised:f.baptised, baptism_year:f.baptismYear };
+  const { error } = id ? await sb.from("members").update(row).eq("id", id) : await sb.from("members").insert(row);
+  if (error) { btn.disabled = false; return fail(error); }
+  await loadMembers(); closeModal(); renderRecords(); toast("Member saved");
+  return false;
+}
+async function delMember(id) {
+  if (!confirm("Delete this member record? This cannot be undone.")) return;
+  const { error } = await sb.from("members").delete().eq("id", id);
+  if (error) return fail(error);
+  await loadMembers(); renderRecords(); toast("Member deleted");
+}
+
+/* =====================================================
+   CALENDAR
+   ===================================================== */
+const now0 = new Date();
+let cal = { y: now0.getFullYear(), m: now0.getMonth(), edit: false };
+
+function renderCalendar() {
+  const { y, m } = cal;
+  const canEdit = can("Calendar");
+  const evs = eventsFor(y);
+  const byDate = {};
+  evs.forEach(e => (byDate[e.date] = byDate[e.date] || []).push(e));
+  const start = new Date(y, m, 1).getDay();
+  const days = new Date(y, m+1, 0).getDate();
+  const todayIso = iso(new Date());
+
+  let cells = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<div class="dow">${d}</div>`).join("");
+  for (let i = 0; i < start; i++) cells += `<div class="day out"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const key = y+"-"+pad(m+1)+"-"+pad(d);
+    const dow = (start + d - 1) % 7;
+    const list = byDate[key] || [];
+    const chips = list.slice(0,2).map(e => `<span class="chip ${typeClass(e.type)}" title="${esc(e.title)}">${esc(e.title)}</span>`).join("");
+    const more = list.length > 2 ? `<div class="more">+${list.length-2} more</div>` : "";
+    cells += `<div class="day ${dow===0?"sun":""} ${key===todayIso?"today":""}"><div class="n">${d}</div><div>${chips}</div>${more}</div>`;
+  }
+  const trailing = (7 - ((start + days) % 7)) % 7;
+  for (let i = 0; i < trailing; i++) cells += `<div class="day out"></div>`;
+
+  const mk = y+"-"+pad(m+1);
+  const monthList = evs.filter(e => e.date.startsWith(mk));
+
+  $("page").innerHTML = wrap(`
+    ${header("Calendar", "Public holidays, Catholic church days and parish events", canEdit ? `<button class="btn ${cal.edit ? "btn-primary" : "btn-ghost"}" onclick="cal.edit=!cal.edit;renderCalendar()">${cal.edit ? "Done editing" : "Edit dates"}</button>` : "")}
+    <div class="cal-bar">
+      <button class="iconbtn" onclick="calNav(-1)" aria-label="Previous month">${ic("Left")}</button>
+      <div class="cal-title">${MONTHS[m]} ${y}</div>
+      <button class="iconbtn" onclick="calNav(1)" aria-label="Next month">${ic("Right")}</button>
+      <div class="legend"><span class="l-holiday">Public holiday</span><span class="l-church">Church day</span><span class="l-custom">Parish event</span></div>
+    </div>
+    ${cal.edit && canEdit ? `
+      <form class="panel form" onsubmit="return addEv(event)" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end">
+        <label>Date<input type="date" name="date" required value="${mk}-01"></label>
+        <label>Title<input name="title" required placeholder="e.g. Parish council meeting"></label>
+        <label>Type<select name="type"><option value="custom">Parish event</option><option value="church">Church day</option><option value="holiday">Public holiday</option></select></label>
+        <div><button class="btn btn-primary" type="submit">${ic("Plus")}Add date</button></div>
+      </form>` : ""}
+    <div class="cal">${cells}</div>
+    <div class="panel">
+      <h3>${MONTHS[m]} dates</h3>
+      ${monthList.map(e => `<div class="li"><div><strong>${esc(e.title)}</strong><div class="sub">${fmtDate(e.date)}</div></div>
+        <div><span class="pill p-${typeClass(e.type)}">${typeLabel(e.type)}</span>${cal.edit && canEdit ? ` <button class="link danger" data-key="${esc(e.key)}" onclick="removeEv(this.dataset.key)">Remove</button>` : ""}</div></div>`).join("")
+        || `<div class="empty"><b>No dates this month</b>${canEdit ? "Select Edit dates to add one." : ""}</div>`}
+    </div>
+    <p class="sub" style="color:var(--muted);font-size:13.5px">Dates are a guide. Use Edit dates to correct or add any date, for example Eid, which changes each year.</p>`);
+}
+function calNav(n) {
+  cal.m += n;
+  if (cal.m < 0) { cal.m = 11; cal.y--; }
+  if (cal.m > 11) { cal.m = 0; cal.y++; }
+  renderCalendar();
+}
+async function addEv(e) {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  const { error } = await sb.from("events").insert({ event_date:f.date, title:f.title, type:f.type });
+  if (error) return fail(error);
+  await loadEvents(); renderCalendar(); toast("Date added");
+  return false;
+}
+async function removeEv(key) {
+  let error;
+  if (db.customEvents.some(x => x.id === key)) ({ error } = await sb.from("events").delete().eq("id", key));
+  else ({ error } = await sb.from("hidden_events").insert({ key }));
+  if (error) return fail(error);
+  await loadEvents(); renderCalendar(); toast("Date removed");
+}
+
+/* =====================================================
+   FINANCE
+   ===================================================== */
+function renderFinance() {
+  const edit = can("Finance");
+  const t = monthTotals();
+  const rows = [...db.finance].sort((a,b) => b.date.localeCompare(a.date));
+  $("page").innerHTML = wrap(`
+    ${header("Finance", "Statement of tithe, offering and donations", edit ? `<button class="btn btn-primary" onclick="financeForm()">${ic("Plus")}Add entry</button>` : "")}
+    <div class="summary">
+      <div><div class="k">Tithe this month</div><div class="v">${ugx(t.tithe)}</div></div>
+      <div><div class="k">Offering this month</div><div class="v">${ugx(t.offering)}</div></div>
+      <div><div class="k">Donations this month</div><div class="v">${ugx(t.donation)}</div></div>
+      <div><div class="k">Total this month</div><div class="v">${ugx(t.tithe + t.offering + t.donation)}</div></div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Details</th><th>Entered by</th>${edit ? "<th></th>" : ""}</tr></thead>
+      <tbody>
+      ${rows.map(f => `<tr>
+        <td>${fmtDate(f.date)}</td><td><span class="pill p-${esc(f.type.toLowerCase())}">${esc(f.type)}</span></td>
+        <td class="num">${ugx(f.amount)}</td><td>${esc(f.note)}</td><td>${esc(f.by)}</td>
+        ${edit ? `<td><button class="link danger" onclick="delFin('${f.id}')">Delete</button></td>` : ""}
+      </tr>`).join("") || `<tr><td colspan="6"><div class="empty"><b>No entries yet</b>${edit ? "Select Add entry to record tithe, offering or a donation." : ""}</div></td></tr>`}
+      </tbody>
+    </table></div>`);
+}
+function financeForm() {
+  openModal("Add finance entry", `
+    <form class="form" onsubmit="return saveFin(event)">
+      <label>Date<input type="date" name="date" required value="${iso(new Date())}"></label>
+      <label>Type<select name="type"><option>Tithe</option><option>Offering</option><option>Donation</option></select></label>
+      <label>Amount (UGX)<input type="number" name="amount" min="1" required></label>
+      <label>Details or donor name<input name="note" placeholder="e.g. Sunday collection"></label>
+      <label class="full">Entered by<input value="${esc(me.name)}" disabled></label>
+      <div class="actions"><button class="btn btn-ghost" type="button" onclick="closeModal()">Cancel</button><button class="btn btn-primary" type="submit">Save entry</button></div>
+    </form>`);
+}
+async function saveFin(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  const { error } = await sb.from("finance_entries").insert({ entry_date:f.date, type:f.type, amount:+f.amount, note:f.note });
+  if (error) { btn.disabled = false; return fail(error); }
+  await loadFinance(); closeModal(); renderFinance(); toast("Entry saved");
+  return false;
+}
+async function delFin(id) {
+  if (!confirm("Delete this entry? This cannot be undone.")) return;
+  const { error } = await sb.from("finance_entries").delete().eq("id", id);
+  if (error) return fail(error);
+  await loadFinance(); renderFinance(); toast("Entry deleted");
+}
+
+/* =====================================================
+   SETTINGS
+   ===================================================== */
+function renderSettings() {
+  $("page").innerHTML = wrap(`
+    ${header("Settings", "Your account and help")}
+    <div class="panel" style="display:flex;align-items:center;gap:16px">
+      <span class="av" style="width:48px;height:48px;font-size:16px">${esc(initials(me.name))}</span>
+      <div><strong>${esc(me.name)}</strong><div class="sub" style="color:var(--muted);text-transform:capitalize">${esc(me.role)} account</div></div>
+    </div>
+    <div class="panel">
+      <h3>Help</h3>
+      <p style="color:var(--muted);margin:0 0 16px">Learn how to use each page of the portal.</p>
+      <button class="btn btn-primary" onclick="showHelp()">Open help</button>
+    </div>`);
+}
+function showHelp() {
+  openModal("Help", `
+    <div class="li col"><strong>Signing in</strong><div class="sub">Enter your email and password. Each account sees only the pages for its role.</div></div>
+    <div class="li col"><strong>Dashboard</strong><div class="sub">Select Upcoming events, Total members or Ongoing projects to see more details.</div></div>
+    <div class="li col"><strong>Records</strong><div class="sub">Add, edit or delete member records. Your name is saved with every entry.</div></div>
+    <div class="li col"><strong>Calendar</strong><div class="sub">Select Edit dates to add or remove dates.</div></div>
+    <div class="li col"><strong>Finance</strong><div class="sub">Record tithe, offering and donations. Each entry shows who entered it.</div></div>
+    <div class="li col"><strong>Need more help?</strong><div class="sub">Contact the parish administrator.</div></div>`);
+}
+
+/* ---------- Stay signed in after a refresh ---------- */
+(async () => {
+  if (!sb) return;
+  const { data } = await sb.auth.getSession();
+  if (data.session) {
+    const msg = await enterApp(data.session.user, true);
+    if (msg) $("err").textContent = msg;
+  }
+})();
+</script>
+</body>
+</html>
